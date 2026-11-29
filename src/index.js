@@ -77,6 +77,22 @@ const assertIsValidCharLengthType = (charLengthType) => {
   }
 };
 
+const isCumulativeEncoder = (textEncoderObject) =>
+  typeof textEncoderObject === 'object' &&
+  textEncoderObject !== null &&
+  textEncoderObject.cumulative === true;
+
+const resolveCharLengthType = (chunkOptions, textEncoderObject) => {
+  let charLengthType =
+    typeof chunkOptions === 'object' && chunkOptions.charLengthType
+      ? chunkOptions.charLengthType
+      : 'length';
+  if (charLengthType === 'length' && isCumulativeEncoder(textEncoderObject)) {
+    charLengthType = 'TextEncoder';
+  }
+  return charLengthType;
+};
+
 const chunkLength = (
   characters,
   charLengthMask,
@@ -234,17 +250,11 @@ export default (text, chunkSize, chunkOptions) => {
   const charLengthMask = charLengthMaskIntParseIntNaN
     ? -1
     : charLengthMaskIntParseInt;
-  const cumulativeLength =
-    typeof textEncoderObject === 'object' &&
-    textEncoderObject !== null &&
-    textEncoderObject.cumulative === true;
-  let charLengthType =
-    typeof chunkOptions === 'object' && chunkOptions.charLengthType
-      ? chunkOptions.charLengthType
-      : 'length';
-  if (charLengthType === 'length' && cumulativeLength) {
-    charLengthType = 'TextEncoder';
-  }
+  const cumulativeLength = isCumulativeEncoder(textEncoderObject);
+  const charLengthType = resolveCharLengthType(
+    chunkOptions,
+    textEncoderObject
+  );
   try {
     if (
       charLengthType === 'TextEncoder' &&
