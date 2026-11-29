@@ -154,14 +154,13 @@ const lastWordOrLength = (text, upTo, wordSeparators) => {
   return lastIndex;
 };
 
-const chunkIndexOf = (
-  characters,
-  chunkSize,
-  charLengthMask,
-  charLengthType,
-  textEncoder,
-  wordSeparators
-) => {
+const chunkIndexOf = (characters, chunkSize, countOptions) => {
+  const {
+    charLengthMask,
+    charLengthType,
+    textEncoder,
+    wordSeparators,
+  } = countOptions;
   let splitAt = lastWordOrLength(characters, chunkSize, wordSeparators);
 
   while (
@@ -256,14 +255,12 @@ export default (text, chunkSize, chunkOptions) => {
   while (
     chunkLength(characters, charLengthMask, charLengthType, textEncoder) > 0
   ) {
-    const splitAt = chunkIndexOf(
-      characters,
-      chunkSizeInt,
+    const splitAt = chunkIndexOf(characters, chunkSizeInt, {
       charLengthMask,
       charLengthType,
       textEncoder,
-      wordSeparatorArray
-    );
+      wordSeparators: wordSeparatorArray,
+    });
     const chunk = characters.slice(0, splitAt).join('').trim();
     if (chunk !== '' && chunk !== null) {
       chunks.push(chunk);
