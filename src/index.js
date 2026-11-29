@@ -251,10 +251,7 @@ export default (text, chunkSize, chunkOptions) => {
     ? -1
     : charLengthMaskIntParseInt;
   const cumulativeLength = isCumulativeEncoder(textEncoderObject);
-  const charLengthType = resolveCharLengthType(
-    chunkOptions,
-    textEncoderObject
-  );
+  const charLengthType = resolveCharLengthType(chunkOptions, textEncoderObject);
   try {
     if (
       charLengthType === 'TextEncoder' &&
