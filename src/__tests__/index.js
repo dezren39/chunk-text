@@ -608,3 +608,45 @@ it('allows alternate TextEncoder', () => {
     })
   ).toEqual(chunk(flags, 2, { charLengthMask: 0 }));
 });
+
+it('should break on every separator in the wordSeparator array', () => {
+  expect(
+    chunk('hello\nworld how are you?', 7, { wordSeparator: [' ', '\n'] })
+  ).toEqual(['hello', 'world', 'how are', 'you?']);
+  expect(chunk('aaa,bbb,ccc', 5, { wordSeparator: [','] })).toEqual([
+    'aaa,',
+    'bbb,',
+    'ccc',
+  ]);
+});
+
+it('should not break on newlines unless they are in wordSeparator', () => {
+  expect(chunk('hello\nworld', 7)).toEqual(['hello\nw', 'orld']);
+  expect(chunk('hello\nworld', 7, { wordSeparator: [' ', '\n'] })).toEqual([
+    'hello',
+    'world',
+  ]);
+});
+
+it("should default wordSeparator to [' '] when it is not provided", () => {
+  expect(chunk('hello world how are you?', 7)).toEqual(
+    chunk('hello world how are you?', 7, { wordSeparator: [' '] })
+  );
+});
+
+it("should throw if 'wordSeparator' is not an array of strings", () => {
+  expect(() => {
+    chunk('hello world', 5, { wordSeparator: ' ' });
+  }).toThrow(
+    new TypeError(
+      'wordSeparator should be provided as a chunkOptions property and be an array of strings.'
+    )
+  );
+  expect(() => {
+    chunk('hello world', 5, { wordSeparator: [1] });
+  }).toThrow(
+    new TypeError(
+      'wordSeparator should be provided as a chunkOptions property and be an array of strings.'
+    )
+  );
+});
