@@ -650,3 +650,36 @@ it("should throw if 'wordSeparator' is not an array of strings", () => {
     )
   );
 });
+
+it('should count cumulatively when the textEncoder is cumulative', () => {
+  // a counter whose total rounds up to the nearest multiple of two:
+  // 'a' -> 2, 'ab' -> 2, 'abc' -> 4, 'abcd' -> 4
+  const cumulativeCounter = {
+    cumulative: true,
+    encode: (text) => ({ length: Math.ceil(text.length / 2) * 2 }),
+  };
+  expect(
+    chunk('abcd', 3, {
+      charLengthMask: 0,
+      charLengthType: 'TextEncoder',
+      textEncoder: cumulativeCounter,
+    })
+  ).toEqual(['ab', 'cd']);
+  // the cumulative counter alone selects cumulative counting
+  expect(chunk('abcd', 3, { textEncoder: cumulativeCounter })).toEqual([
+    'ab',
+    'cd',
+  ]);
+});
+
+it('should keep per-character counting for non-cumulative textEncoders', () => {
+  const plainCounter = { encode: (text) => ({ length: text.length }) };
+  expect(
+    chunk('abcd', 3, {
+      charLengthMask: 0,
+      charLengthType: 'TextEncoder',
+      textEncoder: plainCounter,
+    })
+  ).toEqual(['abc', 'd']);
+  expect(chunk('abcd', 3)).toEqual(['abc', 'd']);
+});
