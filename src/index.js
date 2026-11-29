@@ -55,6 +55,17 @@ const assertIsValidTextEncoder = (textEncoder) => {
   }
 };
 
+const assertIsValidWordSeparator = (wordSeparator) => {
+  if (
+    !Array.isArray(wordSeparator) ||
+    wordSeparator.some((separator) => typeof separator !== 'string')
+  ) {
+    throw new TypeError(
+      'wordSeparator should be provided as a chunkOptions property and be an array of strings.'
+    );
+  }
+};
+
 const assertIsValidCharLengthType = (charLengthType) => {
   if (
     typeof charLengthType !== 'string' ||
@@ -126,8 +137,14 @@ const chunkLength = (
   return length;
 };
 
-const lastSpaceOrLength = (text, upTo) => {
-  let lastIndex = text.lastIndexOf(' ', upTo);
+const lastWordOrLength = (text, upTo, wordSeparators) => {
+  let lastIndex = -1;
+  wordSeparators.forEach((separator) => {
+    const separatorIndex = text.lastIndexOf(separator, upTo);
+    if (separatorIndex > lastIndex) {
+      lastIndex = separatorIndex;
+    }
+  });
   if (lastIndex === -1) {
     lastIndex = upTo;
   }
@@ -142,9 +159,10 @@ const chunkIndexOf = (
   chunkSize,
   charLengthMask,
   charLengthType,
-  textEncoder
+  textEncoder,
+  wordSeparators
 ) => {
-  let splitAt = lastSpaceOrLength(characters, chunkSize);
+  let splitAt = lastWordOrLength(characters, chunkSize, wordSeparators);
 
   while (
     splitAt > 0 &&
@@ -158,8 +176,11 @@ const chunkIndexOf = (
   ) {
     splitAt = splitAt - 1;
   }
-  splitAt = lastSpaceOrLength(characters, splitAt);
-  if ((splitAt > -2 && splitAt < 1) || characters[splitAt] === ' ') {
+  splitAt = lastWordOrLength(characters, splitAt, wordSeparators);
+  if (
+    (splitAt > -2 && splitAt < 1) ||
+    wordSeparators.includes(characters[splitAt])
+  ) {
     splitAt = splitAt + 1;
   }
   if (
@@ -182,7 +203,12 @@ export default (text, chunkSize, chunkOptions) => {
   let charLengthMaskIntParseInt = -1;
   let charLengthMaskIntParseIntNaN = true;
   let textEncoderObject;
+  let wordSeparatorArray = [' '];
   if (typeof chunkOptions === 'object') {
+    if (Object.prototype.hasOwnProperty.call(chunkOptions, 'wordSeparator')) {
+      assertIsValidWordSeparator(chunkOptions.wordSeparator);
+      wordSeparatorArray = chunkOptions.wordSeparator;
+    }
     if (Object.prototype.hasOwnProperty.call(chunkOptions, 'charLengthMask')) {
       charLengthMaskInt = chunkOptions.charLengthMask;
       charLengthMaskIntParseInt = Number.parseInt(charLengthMaskInt, 10);
@@ -235,7 +261,8 @@ export default (text, chunkSize, chunkOptions) => {
       chunkSizeInt,
       charLengthMask,
       charLengthType,
-      textEncoder
+      textEncoder,
+      wordSeparatorArray
     );
     const chunk = characters.slice(0, splitAt).join('').trim();
     if (chunk !== '' && chunk !== null) {
