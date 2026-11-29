@@ -81,7 +81,8 @@ const chunkLength = (
   characters,
   charLengthMask,
   charLengthType,
-  textEncoder
+  textEncoder,
+  cumulativeLength
 ) => {
   let length;
   if (
@@ -104,6 +105,8 @@ const chunkLength = (
       charactersArray === null
     ) {
       length = -1;
+    } else if (cumulativeLength) {
+      length = textEncoder.encode(charactersArray.join('')).length;
     } else if (charLengthMask === 0) {
       length = charactersArray
         .map(
@@ -160,6 +163,7 @@ const chunkIndexOf = (characters, chunkSize, countOptions) => {
     charLengthType,
     textEncoder,
     wordSeparators,
+    cumulativeLength,
   } = countOptions;
   let splitAt = lastWordOrLength(characters, chunkSize, wordSeparators);
 
@@ -170,7 +174,8 @@ const chunkIndexOf = (characters, chunkSize, countOptions) => {
         characters.slice(0, splitAt),
         charLengthMask,
         charLengthType,
-        textEncoder
+        textEncoder,
+        cumulativeLength
       )
   ) {
     splitAt = splitAt - 1;
@@ -220,21 +225,26 @@ export default (text, chunkSize, chunkOptions) => {
     }
     if (Object.prototype.hasOwnProperty.call(chunkOptions, 'charLengthType')) {
       assertIsValidCharLengthType(chunkOptions.charLengthType);
-      if (chunkOptions.charLengthType === 'TextEncoder') {
-        if (Object.prototype.hasOwnProperty.call(chunkOptions, 'textEncoder')) {
-          assertIsValidTextEncoder(chunkOptions.textEncoder);
-          textEncoderObject = chunkOptions.textEncoder;
-        }
-      }
+    }
+    if (Object.prototype.hasOwnProperty.call(chunkOptions, 'textEncoder')) {
+      assertIsValidTextEncoder(chunkOptions.textEncoder);
+      textEncoderObject = chunkOptions.textEncoder;
     }
   }
   const charLengthMask = charLengthMaskIntParseIntNaN
     ? -1
     : charLengthMaskIntParseInt;
-  const charLengthType =
+  const cumulativeLength =
+    typeof textEncoderObject === 'object' &&
+    textEncoderObject !== null &&
+    textEncoderObject.cumulative === true;
+  let charLengthType =
     typeof chunkOptions === 'object' && chunkOptions.charLengthType
       ? chunkOptions.charLengthType
       : 'length';
+  if (charLengthType === 'length' && cumulativeLength) {
+    charLengthType = 'TextEncoder';
+  }
   try {
     if (
       charLengthType === 'TextEncoder' &&
@@ -253,13 +263,20 @@ export default (text, chunkSize, chunkOptions) => {
   const chunks = [];
   let characters = runes(text);
   while (
-    chunkLength(characters, charLengthMask, charLengthType, textEncoder) > 0
+    chunkLength(
+      characters,
+      charLengthMask,
+      charLengthType,
+      textEncoder,
+      cumulativeLength
+    ) > 0
   ) {
     const splitAt = chunkIndexOf(characters, chunkSizeInt, {
       charLengthMask,
       charLengthType,
       textEncoder,
       wordSeparators: wordSeparatorArray,
+      cumulativeLength,
     });
     const chunk = characters.slice(0, splitAt).join('').trim();
     if (chunk !== '' && chunk !== null) {
